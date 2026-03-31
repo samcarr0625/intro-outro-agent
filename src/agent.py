@@ -12,12 +12,111 @@ from livekit.agents import (
     inference,
     room_io,
 )
-from livekit.plugins import noise_cancellation, silero
+from livekit.plugins import noise_cancellation, openai, silero
 from livekit.plugins.turn_detector.multilingual import MultilingualModel
+from openai import OpenAI
+
+from intro_outro_agent import (
+    ErrorIntelligence,
+    FluentySignals,
+    IntroOutroAgent,
+    LessonPerformanceMetrics,
+    SpeakingMetrics,
+)
 
 logger = logging.getLogger("agent")
 
 load_dotenv(".env.local")
+
+
+def create_mock_intro_lesson_metrics() -> LessonPerformanceMetrics:
+    """Create mock metrics for previous lesson (used for intro feedback)."""
+    return LessonPerformanceMetrics(
+        # Core learning metrics
+        score_percentage=78.5,
+        time_spent_seconds=1245,
+        attempts=5,
+        # Error intelligence
+        errors=ErrorIntelligence(
+            error_type="word_order",
+            repeated_errors=["subject-verb agreement", "article usage"],
+            total_errors=8,
+            unique_errors=6,
+        ),
+        # Fluency signals
+        fluency=FluentySignals(
+            speed_vs_accuracy="fast_wrong",  # rushing through material
+            hints_used=3,
+            confidence_trend="stable",
+        ),
+        # Speaking metrics (if applicable)
+        speaking=SpeakingMetrics(
+            pronunciation_success_rate=82.3,
+            confidence_rating=3,  # 1-5 scale
+            fluency_score=75.0,
+        ),
+    )
+
+
+def create_mock_outro_lesson_metrics() -> LessonPerformanceMetrics:
+    """Create mock metrics for current lesson (used for outro feedback)."""
+    return LessonPerformanceMetrics(
+        # Core learning metrics - showing improvement
+        score_percentage=85.2,
+        time_spent_seconds=1180,
+        attempts=4,
+        # Error intelligence - fewer errors
+        errors=ErrorIntelligence(
+            error_type="articles",
+            repeated_errors=["article usage"],
+            total_errors=5,
+            unique_errors=4,
+        ),
+        # Fluency signals - improved confidence
+        fluency=FluentySignals(
+            speed_vs_accuracy="slow_careful",  # more deliberate approach
+            hints_used=2,
+            confidence_trend="improving",
+        ),
+        # Speaking metrics - better pronunciation
+        speaking=SpeakingMetrics(
+            pronunciation_success_rate=87.5,
+            confidence_rating=4,  # 1-5 scale
+            fluency_score=80.0,
+        ),
+    )
+
+
+def demo_intro_feedback(llm, language="english"):
+    """Generate and display intro feedback based on previous lesson performance."""
+
+    agent = IntroOutroAgent(llm=llm)
+    metrics = create_mock_intro_lesson_metrics()
+
+    # Generate intro script
+    intro_script = agent.create_intro_script(
+        previous_lesson_metrics=metrics,
+        learner_name="Ahmad",
+        language=language,
+    )
+
+    return intro_script
+
+
+def demo_outro_feedback(llm, language="english"):
+    """Generate and display outro feedback based on current lesson performance."""
+
+    agent = IntroOutroAgent(llm=llm)
+    metrics = create_mock_outro_lesson_metrics()
+
+    # Generate outro script
+    outro_script = agent.create_outro_script(
+        current_lesson_metrics=metrics,
+        learner_name="Ahmad",
+        language=language,
+    )
+
+    return outro_script
 
 
 class Assistant(Agent):
@@ -75,8 +174,11 @@ async def my_agent(ctx: JobContext):
         llm=inference.LLM(model="openai/gpt-4.1-mini"),
         # Text-to-speech (TTS) is your agent's voice, turning the LLM's text into speech that the user can hear
         # See all available models as well as voice selections at https://docs.livekit.io/agents/models/tts/
-        tts=inference.TTS(
-            model="cartesia/sonic-3", voice="9626c31c-bec5-4cca-baa8-f8ba9e84c8bc"
+        tts=openai.TTS(
+            model="gpt-4o-mini-tts",
+            voice="cedar",
+            instructions="Speak in a friendly and conversational tone.",
+            speed=0.9,
         ),
         # VAD and turn detection are used to determine when the user is speaking and when the agent should respond
         # See more at https://docs.livekit.io/agents/build/turns
@@ -119,6 +221,33 @@ async def my_agent(ctx: JobContext):
                 ),
             ),
         ),
+    )
+
+    # Create an OpenAI client for feedback generation
+    feedback_llm = OpenAI()
+
+    # intro_script = demo_intro_feedback(llm=feedback_llm, language="Pashto")
+
+    # speech_text = intro_script["speech_text"]
+
+    # logger.info("Generated Intro Feedback:")
+    # logger.info("Intro Transcript: " + speech_text + "❤️❤️❤️")
+
+    # await session.say(
+    #     speech_text,
+    #     allow_interruptions=False,
+    # )
+
+    outro_script = demo_outro_feedback(llm=feedback_llm, language="Pashto")
+
+    outro_speech_text = outro_script["speech_text"]
+
+    logger.info("Generated Outro Feedback:")
+    logger.info("Outro Transcript: " + outro_speech_text + "❤️❤️❤️")
+
+    await session.say(
+        outro_speech_text,
+        allow_interruptions=False,
     )
 
     # Join the room and connect to the user

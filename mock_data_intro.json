@@ -1,0 +1,26 @@
+{
+  "mode": "intro",
+  "learner_name": "Ahmed",
+  "language": "english",
+  "previous_lesson_metrics": {
+    "score_percentage": 78.0,
+    "time_spent_seconds": 1500,
+    "attempts": 8,
+    "errors": {
+      "error_type": "grammar",
+      "repeated_errors": ["tense", "preposition"],
+      "total_errors": 3,
+      "unique_errors": 2
+    },
+    "fluency": {
+      "speed_vs_accuracy": "slow_careful",
+      "hints_used": 2,
+      "confidence_trend": "improving"
+    },
+    "speaking": {
+      "pronunciation_success_rate": 82.0,
+      "confidence_rating": 4,
+      "fluency_score": 76.0
+    }
+  }
+}

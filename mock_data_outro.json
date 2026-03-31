@@ -1,0 +1,26 @@
+{
+  "mode": "outro",
+  "learner_name": "Fatima",
+  "language": "english",
+  "current_lesson_metrics": {
+    "score_percentage": 85.5,
+    "time_spent_seconds": 1800,
+    "attempts": 6,
+    "errors": {
+      "error_type": "vocabulary",
+      "repeated_errors": ["phrasal_verbs"],
+      "total_errors": 2,
+      "unique_errors": 1
+    },
+    "fluency": {
+      "speed_vs_accuracy": "fast_right",
+      "hints_used": 1,
+      "confidence_trend": "improving"
+    },
+    "speaking": {
+      "pronunciation_success_rate": 88.0,
+      "confidence_rating": 5,
+      "fluency_score": 84.0
+    }
+  }
+}
